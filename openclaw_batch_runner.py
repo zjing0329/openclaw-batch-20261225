@@ -1593,10 +1593,21 @@ class BatchRunner:
 
     def _run_locked(self) -> int:
         # 1. Load & seed queries into SQLite (idempotent resume)
-        items = load_queries(Path(self.args.input), self.args.query_field, self.args.id_field)
+        all_items = load_queries(Path(self.args.input), self.args.query_field, self.args.id_field)
+        start_idx = max(1, int(self.args.start_index))
+        end_idx = int(self.args.end_index) if self.args.end_index and self.args.end_index > 0 else len(all_items)
+        items = all_items[start_idx - 1 : end_idx]
         if not items:
-            self.log("ERROR", f"No queries loaded from {self.args.input}")
+            self.log(
+                "ERROR",
+                f"No queries loaded from {self.args.input} (total={len(all_items)}, slice={start_idx}..{end_idx})",
+            )
             return 1
+        if start_idx > 1 or end_idx < len(all_items):
+            self.log(
+                "INFO",
+                f"Applied slice {start_idx}..{end_idx} out of {len(all_items)} total queries -> {len(items)} selected",
+            )
 
         if self.args.retry_failed:
             n_reset = self.store.reset_failed()
@@ -1717,6 +1728,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--shared-session-id", default=None, help="Explicit session-id when --session-mode=shared")
     p.add_argument("--query-field", default="query", help="Field name for query in JSONL/JSON/CSV")
     p.add_argument("--id-field", default="id", help="Field name for task ID in JSONL/JSON/CSV")
+    p.add_argument("--start-index", type=int, default=1, help="1-based inclusive start line in input file (default: 1)")
+    p.add_argument("--end-index", type=int, default=0, help="1-based inclusive end line in input file (0=all)")
     p.add_argument("--model", default=None, help="Optional --model override passed to openclaw agent")
     p.add_argument("--thinking", default=None, help="Optional --thinking level passed to openclaw agent")
     p.add_argument("--openclaw-bin", default=None, help="Path to openclaw binary")

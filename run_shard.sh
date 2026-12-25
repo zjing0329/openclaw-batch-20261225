@@ -35,6 +35,8 @@ WORK_DIR="${WORK_DIR:-/home/sandbox/openclaw_batch_shard${SHARD}}"
 CONCURRENCY="${CONCURRENCY:-2}"
 TASK_TIMEOUT="${TASK_TIMEOUT:-600}"
 AGENT="${AGENT:-main}"
+START_FROM="${START_FROM:-1}"
+END_AT="${END_AT:-0}"
 
 if [ ! -r "$QUERY_FILE" ]; then
     echo "[ERROR] Query file not found: $QUERY_FILE" >&2
@@ -43,7 +45,7 @@ fi
 
 echo "=============================================================================="
 echo " OpenClaw Overnight Batch Launcher - SHARD ${SHARD}"
-echo " Queries     : $QUERY_FILE ($(wc -l < "$QUERY_FILE" | tr -d ' ') tasks)"
+echo " Queries     : $QUERY_FILE ($(wc -l < "$QUERY_FILE" | tr -d ' ') total, slice=${START_FROM}..${END_AT})"
 echo " Work Dir    : $WORK_DIR (persisted outside repo; safe to re-run/resume)"
 echo " Concurrency : $CONCURRENCY | Agent: $AGENT | Timeout: ${TASK_TIMEOUT}s"
 echo " Protected   : /home/sandbox/.openclaw/agents/main/sessions"
@@ -76,7 +78,9 @@ SESSION_MODE="per-task" \
 sh "$SCRIPT_DIR/batch_ctl.sh" start "$QUERY_FILE" \
     --run-id "s${SHARD}" \
     --query-field task \
-    --id-field id
+    --id-field id \
+    --start-index "$START_FROM" \
+    --end-index "$END_AT"
 
 echo ""
 echo "------------------- Useful Management Commands (Shard ${SHARD}) -------------------"
